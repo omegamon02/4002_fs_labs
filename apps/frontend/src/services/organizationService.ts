@@ -18,6 +18,7 @@ export const organizationService = {
     lastName: string,
     role: string,
     departmentName: string,
+    sessionToken: string,
   ): Promise<CreateOrganizationResult> {
     try {
       const data = await organizationRepo.create({
@@ -25,7 +26,7 @@ export const organizationService = {
         lastName,
         role,
         departmentName,
-      });
+      }, sessionToken);
       return { success: true, data };
     } catch (error) {
       if (error instanceof ApiError) {

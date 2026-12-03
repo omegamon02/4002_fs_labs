@@ -1,5 +1,6 @@
 import './config/env.js';
 import cors from 'cors';
+import { clerkMiddleware } from '@clerk/express';
 import express, { type ErrorRequestHandler } from 'express';
 import { employeeRoutes } from './routes/employee.routes.js';
 import { roleRoutes } from './routes/role.routes.js';
@@ -22,9 +23,10 @@ app.use(cors({
     callback(new Error('Origin is not allowed.'));
   },
   methods: ['GET', 'POST'],
-  allowedHeaders: ['Content-Type'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
 }));
 app.use(express.json({ limit: '100kb' }));
+app.use(clerkMiddleware());
 
 app.use('/api/employees', employeeRoutes);
 app.use('/api/roles', roleRoutes);

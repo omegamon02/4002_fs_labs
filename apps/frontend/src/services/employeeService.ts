@@ -13,9 +13,13 @@ export const employeeService = {
     return employeeRepo.getDepartments();
   },
 
-  async createEmployee(departmentName: string, employee: Employee): Promise<CreateEmployeeResult> {
+  async createEmployee(
+    departmentName: string,
+    employee: Employee,
+    sessionToken: string,
+  ): Promise<CreateEmployeeResult> {
     try {
-      const createdEmployee = await employeeRepo.createEmployee(departmentName, employee);
+      const createdEmployee = await employeeRepo.createEmployee(departmentName, employee, sessionToken);
       return { success: true, employee: createdEmployee };
     } catch (error) {
       if (error instanceof ApiError) {
