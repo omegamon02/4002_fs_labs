@@ -1,4 +1,5 @@
 import { useState, type FormEvent, type ReactElement } from 'react';
+import { useAuth } from '@clerk/clerk-react';
 import { useForm } from '../hooks/useForm';
 import { organizationService, type OrganizationField } from '../services/organizationService';
 import type { Department, OrganizationRecord } from '../types';
@@ -18,11 +19,17 @@ interface OrganizationFormValues {
 const initialValues: OrganizationFormValues = { firstName: '', lastName: '', role: '', departmentName: '' };
 
 export function AddOrganizationRoleForm({ departments, onRoleCreated }: AddOrganizationRoleFormProps): ReactElement {
+  const { getToken } = useAuth();
   const [requestError, setRequestError] = useState('');
   const form = useForm<OrganizationFormValues, OrganizationRecord, OrganizationField>(
     initialValues,
-    ({ firstName, lastName, role, departmentName }) =>
-      organizationService.createPerson(firstName, lastName, role, departmentName),
+    async ({ firstName, lastName, role, departmentName }) => {
+      const sessionToken = await getToken();
+      if (!sessionToken) {
+        throw new Error('Sign in before adding an organization role.');
+      }
+      return organizationService.createPerson(firstName, lastName, role, departmentName, sessionToken);
+    },
   );
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {

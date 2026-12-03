@@ -6,7 +6,7 @@ export const employeeRepo = {
     return request<Department[]>('/api/employees/departments');
   },
 
-  createEmployee(departmentName: string, employee: Employee): Promise<Employee> {
-    return request<Employee>('/api/employees', jsonRequest('POST', { departmentName, employee }));
+  createEmployee(departmentName: string, employee: Employee, sessionToken: string): Promise<Employee> {
+    return request<Employee>('/api/employees', jsonRequest('POST', { departmentName, employee }, sessionToken));
   },
 };

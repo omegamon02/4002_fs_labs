@@ -53,10 +53,13 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return body as T;
 }
 
-export function jsonRequest(method: 'POST', body: unknown): RequestInit {
+export function jsonRequest(method: 'POST', body: unknown, sessionToken: string): RequestInit {
   return {
     method,
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${sessionToken}`,
+    },
     body: JSON.stringify(body),
   };
 }

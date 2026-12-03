@@ -1,4 +1,5 @@
 import { useState, type FormEvent, type ReactElement } from 'react';
+import { useAuth } from '@clerk/clerk-react';
 import { useFormInput } from '../hooks/useFormInput';
 import { employeeService } from '../services/employeeService';
 import type { Department, Employee } from '../types';
@@ -9,6 +10,7 @@ interface AddEmployeeFormProps {
 }
 
 export function AddEmployeeForm({ departments, onEmployeeAdded }: AddEmployeeFormProps): ReactElement {
+  const { getToken } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [requestError, setRequestError] = useState('');
   const firstName = useFormInput('');
@@ -26,7 +28,11 @@ export function AddEmployeeForm({ departments, onEmployeeAdded }: AddEmployeeFor
       ...(title.value.trim() ? { title: title.value } : {}),
     };
     try {
-      const result = await employeeService.createEmployee(departmentName.value, employee);
+      const sessionToken = await getToken();
+      if (!sessionToken) {
+        throw new Error('Sign in before adding an employee.');
+      }
+      const result = await employeeService.createEmployee(departmentName.value, employee, sessionToken);
 
       if (!result.success) {
         firstName.validate(() => result.errors.firstName ? [result.errors.firstName] : []);

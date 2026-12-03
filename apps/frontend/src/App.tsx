@@ -1,10 +1,12 @@
 import { useEffect, useState, type ReactElement } from 'react';
+import { SignedIn, SignedOut } from '@clerk/clerk-react';
 import { EmployeeDirectory } from './components/EmployeeDirectory';
 import { AddEmployeeForm } from './components/AddEmployeeForm';
 import { AddOrganizationRoleForm } from './components/AddOrganizationRoleForm';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { Organization } from './components/Organization';
+import { SignInPrompt } from './components/SignInPrompt';
 import { employeeService } from './services/employeeService';
 import { organizationService } from './services/organizationService';
 import type { Department, OrganizationRecord } from './types';
@@ -104,15 +106,21 @@ export function App(): ReactElement {
       ) : path === '/organization' ? (
         <>
           <Organization roles={organizationRoles} />
-          <AddOrganizationRoleForm
-            departments={departments}
-            onRoleCreated={refreshOrganizationAndDepartments}
-          />
+          <SignedIn>
+            <AddOrganizationRoleForm
+              departments={departments}
+              onRoleCreated={refreshOrganizationAndDepartments}
+            />
+          </SignedIn>
+          <SignedOut><SignInPrompt /></SignedOut>
         </>
       ) : (
         <>
           <EmployeeDirectory departments={departments} />
-          <AddEmployeeForm departments={departments} onEmployeeAdded={refreshDepartments} />
+          <SignedIn>
+            <AddEmployeeForm departments={departments} onEmployeeAdded={refreshDepartments} />
+          </SignedIn>
+          <SignedOut><SignInPrompt /></SignedOut>
         </>
       )}
       <Footer />
