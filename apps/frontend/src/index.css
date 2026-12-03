@@ -75,10 +75,28 @@ h1 {
 	text-transform: uppercase;
 }
 
+.site-nav button {
+	padding: 0 0 .35rem;
+	border: 0;
+	border-bottom: 1px solid transparent;
+	color: #c4d1dc;
+	background: transparent;
+	font: 500 .78rem var(--mono-font);
+	letter-spacing: .08em;
+	text-transform: uppercase;
+	cursor: pointer;
+}
+
 .site-nav a:hover,
-.site-nav a.active {
+.site-nav a.active,
+.site-nav button:hover {
 	border-color: #16a68d;
 	color: var(--white);
+}
+
+.nav-user-button {
+	display: inline-flex;
+	align-items: center;
 }
 
 /* Directory layout */
@@ -210,12 +228,25 @@ li:last-child {
 
 /* Add employee form */
 .add-employee,
-.add-organization-role {
+.add-organization-role,
+.sign-in-prompt {
 	width: min(86rem, calc(100% - 3rem));
 	margin: 0 auto 5rem;
 	padding: 2rem;
 	border-top: 2px solid var(--navy);
 	background: var(--white);
+}
+
+.sign-in-prompt {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1.5rem;
+}
+
+.sign-in-prompt p {
+	margin-bottom: 0;
+	color: var(--muted-blue);
 }
 
 .add-employee-intro,
@@ -295,7 +326,8 @@ li:last-child {
 }
 
 .add-employee button,
-.add-organization-role button {
+.add-organization-role button,
+.sign-in-prompt button {
 	min-height: 2.8rem;
 	margin-top: 1.3rem;
 	padding: .65rem 1rem;
@@ -308,7 +340,8 @@ li:last-child {
 }
 
 .add-employee button:hover,
-.add-organization-role button:hover {
+.add-organization-role button:hover,
+.sign-in-prompt button:hover {
 	background: #11826f;
 }
 
@@ -354,9 +387,15 @@ footer {
 	}
 
 	.add-employee,
-	.add-organization-role {
+	.add-organization-role,
+	.sign-in-prompt {
 		width: min(100% - 2rem, 40rem);
 		padding: 1.25rem;
+	}
+
+	.sign-in-prompt {
+		align-items: flex-start;
+		flex-direction: column;
 	}
 
 	.role-row {
@@ -374,7 +413,8 @@ footer {
 	}
 
 	.add-employee button,
-	.add-organization-role button {
+	.add-organization-role button,
+	.sign-in-prompt button {
 		margin-top: 0;
 	}
 }
