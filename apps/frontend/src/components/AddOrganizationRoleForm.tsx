@@ -1,12 +1,13 @@
 import { useState, type FormEvent, type ReactElement } from 'react';
 import { useAuth } from '@clerk/clerk-react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm } from '../hooks/useForm';
 import { organizationService, type OrganizationField } from '../services/organizationService';
+import { departmentQueryKey, organizationQueryKey } from '../queryKeys';
 import type { Department, OrganizationRecord } from '../types';
 
 interface AddOrganizationRoleFormProps {
   departments: Department[];
-  onRoleCreated: () => Promise<void>;
 }
 
 interface OrganizationFormValues {
@@ -18,30 +19,41 @@ interface OrganizationFormValues {
 
 const initialValues: OrganizationFormValues = { firstName: '', lastName: '', role: '', departmentName: '' };
 
-export function AddOrganizationRoleForm({ departments, onRoleCreated }: AddOrganizationRoleFormProps): ReactElement {
+export function AddOrganizationRoleForm({ departments }: AddOrganizationRoleFormProps): ReactElement {
   const { getToken } = useAuth();
+  const queryClient = useQueryClient();
   const [requestError, setRequestError] = useState('');
-  const form = useForm<OrganizationFormValues, OrganizationRecord, OrganizationField>(
-    initialValues,
-    async ({ firstName, lastName, role, departmentName }) => {
+  const createRole = useMutation({
+    mutationFn: async (input: OrganizationFormValues) => {
       const sessionToken = await getToken();
       if (!sessionToken) {
         throw new Error('Sign in before adding an organization role.');
       }
-      return organizationService.createPerson(firstName, lastName, role, departmentName, sessionToken);
+      return organizationService.createPerson(
+        input.firstName,
+        input.lastName,
+        input.role,
+        input.departmentName,
+        sessionToken,
+      );
     },
+    onSuccess: (result) => {
+      if (result.success) {
+        void Promise.all([
+          queryClient.invalidateQueries({ queryKey: departmentQueryKey }),
+          queryClient.invalidateQueries({ queryKey: organizationQueryKey }),
+        ]);
+      }
+    },
+  });
+  const form = useForm<OrganizationFormValues, OrganizationRecord, OrganizationField>(
+    initialValues,
+    (values) => createRole.mutateAsync(values),
   );
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     setRequestError('');
-    const createdRole = await form.handleSubmit(event);
-    if (createdRole) {
-      try {
-        await onRoleCreated();
-      } catch (error) {
-        setRequestError(error instanceof Error ? error.message : 'Could not refresh organization data.');
-      }
-    }
+    await form.handleSubmit(event);
   }
 
   return (
