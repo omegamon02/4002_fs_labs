@@ -1,26 +1,40 @@
 import { useState, type FormEvent, type ReactElement } from 'react';
 import { useAuth } from '@clerk/clerk-react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useFormInput } from '../hooks/useFormInput';
 import { employeeService } from '../services/employeeService';
+import { departmentQueryKey } from '../queryKeys';
 import type { Department, Employee } from '../types';
 
 interface AddEmployeeFormProps {
   departments: Department[];
-  onEmployeeAdded: () => Promise<void>;
 }
 
-export function AddEmployeeForm({ departments, onEmployeeAdded }: AddEmployeeFormProps): ReactElement {
+export function AddEmployeeForm({ departments }: AddEmployeeFormProps): ReactElement {
   const { getToken } = useAuth();
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const queryClient = useQueryClient();
   const [requestError, setRequestError] = useState('');
   const firstName = useFormInput('');
   const lastName = useFormInput('');
   const title = useFormInput('');
   const departmentName = useFormInput('');
+  const createEmployee = useMutation({
+    mutationFn: async (input: { departmentName: string; employee: Employee }) => {
+      const sessionToken = await getToken();
+      if (!sessionToken) {
+        throw new Error('Sign in before adding an employee.');
+      }
+      return employeeService.createEmployee(input.departmentName, input.employee, sessionToken);
+    },
+    onSuccess: (result) => {
+      if (result.success) {
+        void queryClient.invalidateQueries({ queryKey: departmentQueryKey });
+      }
+    },
+  });
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
-    setIsSubmitting(true);
     setRequestError('');
     const employee: Employee = {
       firstName: firstName.value,
@@ -28,11 +42,7 @@ export function AddEmployeeForm({ departments, onEmployeeAdded }: AddEmployeeFor
       ...(title.value.trim() ? { title: title.value } : {}),
     };
     try {
-      const sessionToken = await getToken();
-      if (!sessionToken) {
-        throw new Error('Sign in before adding an employee.');
-      }
-      const result = await employeeService.createEmployee(departmentName.value, employee, sessionToken);
+      const result = await createEmployee.mutateAsync({ departmentName: departmentName.value, employee });
 
       if (!result.success) {
         firstName.validate(() => result.errors.firstName ? [result.errors.firstName] : []);
@@ -47,11 +57,8 @@ export function AddEmployeeForm({ departments, onEmployeeAdded }: AddEmployeeFor
       lastName.reset();
       title.reset();
       departmentName.reset();
-      await onEmployeeAdded();
     } catch (error) {
       setRequestError(error instanceof Error ? error.message : 'Could not add the employee.');
-    } finally {
-      setIsSubmitting(false);
     }
   }
 
@@ -95,7 +102,7 @@ export function AddEmployeeForm({ departments, onEmployeeAdded }: AddEmployeeFor
           </select>
           {departmentName.messages[0] && <span className="form-error" id="department-error">{departmentName.messages[0]}</span>}
         </label>
-        <button type="submit" disabled={isSubmitting}>{isSubmitting ? 'Adding...' : 'Add employee'}</button>
+        <button type="submit" disabled={createEmployee.isPending}>{createEmployee.isPending ? 'Adding...' : 'Add employee'}</button>
       </form>
     </section>
   );

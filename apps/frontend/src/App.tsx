@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactElement } from 'react';
 import { SignedIn, SignedOut } from '@clerk/clerk-react';
+import { useQuery } from '@tanstack/react-query';
 import { EmployeeDirectory } from './components/EmployeeDirectory';
 import { AddEmployeeForm } from './components/AddEmployeeForm';
 import { AddOrganizationRoleForm } from './components/AddOrganizationRoleForm';
@@ -9,41 +10,23 @@ import { Organization } from './components/Organization';
 import { SignInPrompt } from './components/SignInPrompt';
 import { employeeService } from './services/employeeService';
 import { organizationService } from './services/organizationService';
+import { departmentQueryKey, organizationQueryKey } from './queryKeys';
 import type { Department, OrganizationRecord } from './types';
 
 export function App(): ReactElement {
-  const [departments, setDepartments] = useState<Department[]>([]);
-  const [organizationRoles, setOrganizationRoles] = useState<OrganizationRecord[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [loadError, setLoadError] = useState('');
   const [path, setPath] = useState(window.location.pathname);
-
-  useEffect(() => {
-    let isMounted = true;
-
-    Promise.all([employeeService.getDepartments(), organizationService.getOrganization()])
-      .then(([loadedDepartments, loadedRoles]) => {
-        if (isMounted) {
-          setDepartments(loadedDepartments);
-          setOrganizationRoles(loadedRoles);
-          setLoadError('');
-        }
-      })
-      .catch((error: unknown) => {
-        if (isMounted) {
-          setLoadError(error instanceof Error ? error.message : 'Could not load data from the server.');
-        }
-      })
-      .finally(() => {
-        if (isMounted) {
-          setIsLoading(false);
-        }
-      });
-
-    return () => {
-      isMounted = false;
-    };
-  }, []);
+  const departmentsQuery = useQuery<Department[]>({
+    queryKey: departmentQueryKey,
+    queryFn: employeeService.getDepartments,
+  });
+  const organizationQuery = useQuery<OrganizationRecord[]>({
+    queryKey: organizationQueryKey,
+    queryFn: organizationService.getOrganization,
+  });
+  const departments = departmentsQuery.data ?? [];
+  const organizationRoles = organizationQuery.data ?? [];
+  const isLoading = departmentsQuery.isLoading || organizationQuery.isLoading;
+  const loadError = departmentsQuery.error ?? organizationQuery.error;
 
   useEffect(() => {
     function updatePath(): void {
@@ -54,40 +37,8 @@ export function App(): ReactElement {
     return () => window.removeEventListener('popstate', updatePath);
   }, []);
 
-  async function refreshDepartments(): Promise<void> {
-    try {
-      setDepartments(await employeeService.getDepartments());
-      setLoadError('');
-    } catch (error) {
-      setLoadError(error instanceof Error ? error.message : 'Could not refresh employee data.');
-    }
-  }
-
-  async function refreshOrganizationAndDepartments(): Promise<void> {
-    const [loadedDepartments, loadedRoles] = await Promise.all([
-      employeeService.getDepartments(),
-      organizationService.getOrganization(),
-    ]);
-    setDepartments(loadedDepartments);
-    setOrganizationRoles(loadedRoles);
-    setLoadError('');
-  }
-
   async function retryLoading(): Promise<void> {
-    setIsLoading(true);
-    setLoadError('');
-    try {
-      const [loadedDepartments, loadedRoles] = await Promise.all([
-        employeeService.getDepartments(),
-        organizationService.getOrganization(),
-      ]);
-      setDepartments(loadedDepartments);
-      setOrganizationRoles(loadedRoles);
-    } catch (error) {
-      setLoadError(error instanceof Error ? error.message : 'Could not load data from the server.');
-    } finally {
-      setIsLoading(false);
-    }
+    await Promise.all([departmentsQuery.refetch(), organizationQuery.refetch()]);
   }
 
   return (
@@ -100,17 +51,14 @@ export function App(): ReactElement {
         <main className="directory" role="status">Loading data from the server...</main>
       ) : loadError ? (
         <main className="directory" role="alert">
-          <p className="form-error">{loadError}</p>
+          <p className="form-error">{loadError instanceof Error ? loadError.message : 'Could not load data from the server.'}</p>
           <button type="button" onClick={() => void retryLoading()}>Try again</button>
         </main>
       ) : path === '/organization' ? (
         <>
           <Organization roles={organizationRoles} />
           <SignedIn>
-            <AddOrganizationRoleForm
-              departments={departments}
-              onRoleCreated={refreshOrganizationAndDepartments}
-            />
+            <AddOrganizationRoleForm departments={departments} />
           </SignedIn>
           <SignedOut><SignInPrompt /></SignedOut>
         </>
@@ -118,7 +66,7 @@ export function App(): ReactElement {
         <>
           <EmployeeDirectory departments={departments} />
           <SignedIn>
-            <AddEmployeeForm departments={departments} onEmployeeAdded={refreshDepartments} />
+            <AddEmployeeForm departments={departments} />
           </SignedIn>
           <SignedOut><SignInPrompt /></SignedOut>
         </>
